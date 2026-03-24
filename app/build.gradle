@@ -1,0 +1,121 @@
+apply plugin: 'com.android.application'
+
+// 加载 keystore.properties 文件
+def keystorePropertiesFile = rootProject.file("keystore.properties")
+def keystoreProperties = new Properties()
+if (keystorePropertiesFile.exists()) {
+    keystoreProperties.load(new FileInputStream(keystorePropertiesFile))
+}
+
+android {
+    compileSdkVersion build_versions.compile_sdk
+    defaultConfig {
+        applicationId "me.bakumon.moneykeeper"
+        minSdkVersion build_versions.min_sdk
+        targetSdkVersion build_versions.target_sdk
+        versionCode 3
+        versionName "1.0.2"
+        testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
+        
+        // Room schema 配置
+        javaCompileOptions {
+            annotationProcessorOptions {
+                arguments = ["room.schemaLocation": "$projectDir/schemas".toString()]
+            }
+        }
+    }
+    
+    dataBinding {
+        enabled = true
+    }
+    
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_1_8
+        targetCompatibility JavaVersion.VERSION_1_8
+    }
+    
+    signingConfigs {
+        debug {
+            storeFile file("key/debug_key")
+            storePassword "123456"
+            keyAlias "key"
+            keyPassword "123456"
+        }
+        release {
+            if (keystorePropertiesFile.exists()) {
+                storeFile file(keystoreProperties['RELEASE_STORE_FILE'])
+                storePassword keystoreProperties['RELEASE_KEYSTORE_PASSWORD']
+                keyAlias keystoreProperties['RELEASE_KEY_ALIAS']
+                keyPassword keystoreProperties['RELEASE_KEY_PASSWORD']
+            }
+        }
+    }
+    
+    buildTypes {
+        debug {
+            signingConfig signingConfigs.debug
+            versionNameSuffix ".debug"
+            applicationIdSuffix ".debug"
+            resValue "string", "scheme", "mk-debug"
+            resValue "string", "app_name", "那样记账 debug"
+        }
+        release {
+            signingConfig signingConfigs.release
+            resValue "string", "scheme", "mk"
+            resValue "string", "app_name", "那样记账"
+            zipAlignEnabled true
+            shrinkResources true
+            minifyEnabled true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+        }
+        android.applicationVariants.all { variant ->
+            variant.outputs.all {
+                outputFileName = "MoneyKeeper-${variant.baseName}-${variant.versionCode}-${variant.versionName}.apk"
+            }
+        }
+    }
+}
+
+dependencies {
+    uniformSupportVersion(configurations)
+    implementation fileTree(include: ['*.jar'], dir: 'libs')
+    
+    // test
+    testImplementation deps.junit
+    androidTestImplementation deps.test_runner
+    androidTestImplementation deps.spresso_core
+    
+    // AndroidX
+    implementation deps.androidx.core
+    implementation deps.androidx.appcompat
+    implementation deps.androidx.design
+    implementation deps.androidx.constraintlayout
+    
+    // Lifecycle
+    implementation deps.lifecycle.extensions
+    annotationProcessor deps.lifecycle.compiler
+    
+    // Room
+    implementation deps.room.runtime
+    implementation deps.room.rxjava2
+    annotationProcessor deps.room.compiler
+    
+    // RxJava
+    implementation deps.rxjava
+    implementation deps.rxandroid
+    
+    // 第三方库
+    implementation deps.BRVAH
+    implementation deps.floo
+    implementation deps.datetimepicker
+    implementation deps.MPChart
+    debugImplementation deps.leakcanary_debug
+    releaseImplementation deps.leakcanary_release
+    implementation deps.permission
+    implementation deps.storage
+    implementation deps.prettytime
+    implementation deps.circleimageview
+    
+    // 日志
+    implementation deps.timber
+}
